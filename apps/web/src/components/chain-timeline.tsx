@@ -11,13 +11,11 @@
 
 import { AUTOFACTORY_NODE_ORDER, nodeTitle, type HarnessKind } from "@swf/contracts";
 import clsx from "clsx";
-import { Check, ChevronRight, Circle, Scale, X } from "lucide-react";
-import { useState } from "react";
+import { Check, Circle, Scale, X } from "lucide-react";
 import type { JudgeScore, StepState } from "@/lib/use-task-stream";
+import { formatChainTags } from "@/lib/chain-tags";
+import { ChainStepOutput } from "./chain-step-output";
 import { Badge, EmptyState, Spinner } from "./ui";
-
-/** Tags that already have a dedicated home in the UI. */
-const REDUNDANT_TAGS = new Set(["risk_score"]);
 
 export function ChainTimeline({
   harness,
@@ -36,7 +34,7 @@ export function ChainTimeline({
       <div className="p-5">
         <EmptyState title={harness === "autofactory" ? "The chain has not run yet" : "No steps yet"}>
           {harness === "autofactory"
-            ? "Each agent appears here as it starts, with the routing tags it produced and any judge score against its verified diff."
+            ? "Each agent appears here as it runs, with routing tags and a formatted handoff brief."
             : "Each turn the agent takes appears here."}
         </EmptyState>
       </div>
@@ -51,6 +49,7 @@ export function ChainTimeline({
             key={row.key}
             step={row}
             last={index === rows.length - 1}
+            showConfigKey={harness !== "autofactory"}
             judges={judges.filter((judge) => judge.node === row.key)}
           />
         ))}
@@ -92,15 +91,23 @@ function mergeWithCanonicalChain(steps: StepState[]): Row[] {
   return rows;
 }
 
-function StepRow({ step, last, judges }: { step: Row; last: boolean; judges: JudgeScore[] }) {
-  const [open, setOpen] = useState(false);
+function StepRow({
+  step,
+  last,
+  showConfigKey,
+  judges,
+}: {
+  step: Row;
+  last: boolean;
+  showConfigKey: boolean;
+  judges: JudgeScore[];
+}) {
   const pending = step.pending === true;
   const running = !pending && step.status === "running";
   const failed = !pending && step.nodeStatus !== undefined && step.nodeStatus !== "ok" && step.nodeStatus !== "completed";
-  const expandable = !pending && Boolean(step.output || (step.tags && Object.keys(step.tags).length > 0));
-
-  const tags = Object.entries(step.tags ?? {}).filter(([key]) => !REDUNDANT_TAGS.has(key));
-  const risk = step.tags?.risk_score;
+  const tags = formatChainTags(step.tags ?? {});
+  const risk = step.tags?.risk_score ?? step.tags?.risk_level;
+  const output = step.output?.trim();
 
   return (
     <li className="flex gap-3">
@@ -134,13 +141,10 @@ function StepRow({ step, last, judges }: { step: Row; last: boolean; judges: Jud
       </div>
 
       <div className={clsx("min-w-0 flex-1", last ? "pb-1" : "pb-5")}>
-        <button
-          type="button"
-          disabled={!expandable}
-          onClick={() => setOpen((value) => !value)}
-          className="flex w-full items-center gap-2 text-left disabled:cursor-default"
-        >
+        <div className="flex flex-wrap items-center gap-2">
           <span className={clsx("text-sm font-medium", pending ? "text-fg-subtle" : "text-fg")}>{step.title}</span>
+          {running ? <Badge tone="accent">running</Badge> : null}
+          {failed ? <Badge tone="danger">{step.nodeStatus}</Badge> : null}
           {risk ? <Badge tone="warning">risk {risk}</Badge> : null}
           {judges.map((judge) => (
             <Badge key={judge.judge} tone={judge.score >= 0.7 ? "success" : judge.score >= 0.4 ? "warning" : "danger"}>
@@ -148,42 +152,37 @@ function StepRow({ step, last, judges }: { step: Row; last: boolean; judges: Jud
               {judge.score.toFixed(2)}
             </Badge>
           ))}
-          {expandable ? (
-            <ChevronRight
-              className={clsx("ml-auto size-3.5 shrink-0 text-fg-subtle transition-transform", open && "rotate-90")}
-              strokeWidth={1.5}
-            />
-          ) : null}
-        </button>
+        </div>
 
-        <div className="mt-1 font-mono text-[11px] text-fg-subtle">{step.key}</div>
+        {showConfigKey ? <div className="mt-1 font-mono text-[11px] text-fg-subtle">{step.key}</div> : null}
 
         {tags.length > 0 ? (
-          <div className="mt-1.5 flex flex-wrap gap-1">
-            {tags.map(([key, value]) => (
-              <Badge key={key} mono>
-                {key}={value}
+          <div className="mt-2 flex flex-wrap gap-1">
+            {tags.map((tag) => (
+              <Badge key={tag.key} tone={tag.tone}>
+                {tag.label}
               </Badge>
             ))}
           </div>
         ) : null}
 
         {judges.some((judge) => judge.reasoning) ? (
-          <div className="mt-2 rounded-md bg-surface px-2.5 py-2">
+          <div className="mt-2 space-y-1.5 rounded-md border border-line bg-surface px-2.5 py-2">
             {judges
               .filter((judge) => judge.reasoning)
               .map((judge) => (
                 <div key={judge.judge} className="text-[12px] leading-relaxed text-fg-muted">
-                  <span className="font-mono text-[11px] text-fg-subtle">{judge.judge}</span> — {judge.reasoning}
+                  <span className="font-medium text-fg">{judge.judge.replace(/^autofactory-judge-/, "")}</span>
+                  <span className="text-fg-subtle"> — </span>
+                  {judge.reasoning}
                 </div>
               ))}
           </div>
         ) : null}
 
-        {open && step.output ? (
-          <pre className="mt-2 max-h-80 overflow-auto rounded-md border border-line bg-surface px-2.5 py-2 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-fg-muted">
-            {step.output}
-          </pre>
+        {!pending && output ? <ChainStepOutput text={output} /> : null}
+        {!pending && !output && running ? (
+          <p className="mt-2 text-[12px] text-fg-subtle">Waiting for the agent to finish…</p>
         ) : null}
       </div>
     </li>
