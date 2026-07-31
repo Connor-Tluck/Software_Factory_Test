@@ -1,0 +1,18 @@
+node_modules/
+dist/
+.next/
+out/
+*.tsbuildinfo
+.DS_Store
+
+# Secrets and local credentials — never commit these
+.env
+.env.*
+!.env.example
+!.env*.example
+*.pem
+*.key
+credentials.json
+**/config.json
+
+# Daemon state lives in ~/.ldfactory/, not in the repo

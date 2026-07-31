@@ -1,0 +1,38 @@
+{
+  "name": "swf",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "LaunchDarkly Software Factory — agent workbench over the LaunchDarkly AutoFactory core.",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "vendor/autofactory/packages/shared"
+  ],
+  "scripts": {
+    "build:vendor": "tsc -b vendor/autofactory/packages/shared vendor/autofactory/packages/config-bridge",
+    "build:contracts": "npm run build -w @swf/contracts",
+    "build:daemon": "npm run build -w @swf/daemon",
+    "build": "npm run build:contracts && npm run build:vendor && npm run build:daemon",
+    "dev": "concurrently -n daemon,web -c cyan,magenta \"npm run dev:daemon\" \"npm run dev:web\"",
+    "dev:daemon": "npm run dev -w @swf/daemon",
+    "dev:web": "npm run dev -w @swf/web",
+    "typecheck": "npm run build:contracts && npm run build:vendor && tsc -p apps/daemon --noEmit && npm run typecheck -w @swf/web",
+    "test": "node --test --import tsx \"apps/daemon/test/*.test.ts\" \"packages/contracts/test/*.test.ts\"",
+    "lint": "next lint -w @swf/web"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "concurrently": "^9.1.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.1": true,
+    "fsevents@2.3.3": true,
+    "sharp@0.34.5": true
+  }
+}

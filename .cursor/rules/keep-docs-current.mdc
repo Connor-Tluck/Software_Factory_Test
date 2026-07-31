@@ -1,0 +1,42 @@
+---
+description: Update the docs in docs/ whenever app behavior, APIs, schema, config, or flags change
+globs: apps/**,packages/**
+alwaysApply: false
+---
+
+# Keep the docs current
+
+`docs/*.md` is the source of truth for the documentation rendered at `/docs` in the app.
+A change that makes a doc wrong is an incomplete change — update the docs in the same
+edit, not as a follow-up, and mention what you updated in your summary.
+
+## What to update when
+
+| You changed | Update |
+| --- | --- |
+| A route in `apps/daemon/src/routes/**` | `docs/daemon-api.md` |
+| `packages/contracts/src/events.ts` | `docs/events-and-state.md` |
+| The SQLite schema in `apps/daemon/src/store.ts` | `docs/events-and-state.md` |
+| `packages/contracts/src/api.ts` (request shapes, defaults) | `docs/daemon-api.md` |
+| `packages/contracts/src/control-plane.ts` or any `swf-*` flag | `docs/configuration.md`, and the flag table in `docs/overview.md` if user-visible |
+| An env var read anywhere in `apps/**` | `docs/configuration.md` |
+| `apps/daemon/src/config.ts` credentials | `docs/configuration.md` and `docs/getting-started.md` |
+| A new harness, run mode, or process boundary | `docs/architecture.md` and `docs/using-the-factory.md` |
+| Anything a user clicks or sees in `apps/web/src` | `docs/using-the-factory.md` |
+| Ports, install steps, or setup flow | `docs/getting-started.md` |
+| Scripts in `package.json`, repo layout, conventions | `docs/development.md` |
+
+## Rules for editing docs
+
+- Match the existing voice: declarative, specific, explains the consequence rather than
+  restating the code. No marketing language, no emoji.
+- Keep names exact — real route paths, real flag keys, real env var names.
+- Internal links are `/docs/<slug>` and must resolve to a page registered in
+  `apps/web/src/lib/docs.ts`.
+- Every file starts with a single `#` heading; that line is the page title.
+
+## Adding a page
+
+Create `docs/<slug>.md`, then register it in `DOC_SECTIONS` in
+`apps/web/src/lib/docs.ts` with a title and a one-line summary. An unregistered file
+does not render and its URL 404s.

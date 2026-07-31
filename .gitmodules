@@ -1,0 +1,3 @@
+[submodule "vendor/autofactory"]
+	path = vendor/autofactory
+	url = https://github.com/launchdarkly-labs/launchdarkly-auto-factory.git
